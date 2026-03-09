@@ -3,411 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Indian Bank – Gold Loan Tracker (Excel View)</title>
+    <title>Gold Loan Tracker - Cloud Sync</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --gold: #c9a84c;
-            --gold-light: #e8c97a;
-            --gold-dim: #7a5f2a;
-            --bg: #0d0d0f;
-            --surface: #141418;
-            --surface2: #1c1c22;
-            --border: rgba(201,168,76,0.18);
-            --text: #f0ead8;
-            --text-dim: #8a8070;
-            --green: #4caf7d;
-            --red: #e05c5c;
-            --orange: #e09a3c;
-            --blue: #5c9ee0;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'JetBrains Mono', monospace;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            line-height: 1.5;
-        }
-
-        body::before {
-            content: '';
-            position: fixed; inset: 0;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
-            pointer-events: none; z-index: 999;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #0d0d0f 0%, #1a150a 50%, #0d0d0f 100%);
-            border-bottom: 1px solid var(--border);
-            padding: 16px 24px;
-            position: sticky; top: 0; z-index: 100;
-        }
-
-        .header-inner {
-            max-width: 1200px; margin: 0 auto;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-
-        .brand { display: flex; align-items: center; gap: 14px; }
-        .brand-icon {
-            width: 42px; height: 42px;
-            background: linear-gradient(135deg, var(--gold), #8a5e1a);
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 20px; box-shadow: 0 4px 20px rgba(201,168,76,0.3);
-        }
-
-        .brand-title {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 22px; font-weight: 700; color: var(--gold-light);
-            line-height: 1;
-        }
-
-        .brand-sub { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 2px; }
-
+        /* Unga puraiya CSS styles ellam ingaiyae irukkum */
+        :root { --gold: #c9a84c; --gold-light: #e8c97a; --bg: #0d0d0f; --surface: #141418; --border: rgba(201,168,76,0.18); --text: #f0ead8; --green: #4caf7d; --red: #e05c5c; --blue: #5c9ee0; }
+        body { font-family: 'JetBrains Mono', monospace; background: var(--bg); color: var(--text); }
+        .header { background: #1a150a; border-bottom: 1px solid var(--border); padding: 16px 24px; position: sticky; top: 0; }
         .main { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
-
-        .card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 16px; padding: 24px; margin-bottom: 24px;
-            position: relative; overflow: hidden;
-        }
-
-        .config-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-        }
-
-        .field-group { display: flex; flex-direction: column; gap: 6px; }
-        .field-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-dim); }
-        .field-input {
-            background: var(--surface2); border: 1px solid var(--border);
-            border-radius: 8px; padding: 12px; color: var(--text);
-            font-family: inherit; outline: none;
-        }
-        .field-input:focus { border-color: var(--gold); }
-
-        .stats-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 16px; margin-bottom: 32px;
-        }
-
-        .stat-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 14px; padding: 20px; border-bottom: 4px solid var(--gold);
-        }
-
-        .stat-val {
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 32px; font-weight: 700; color: var(--gold-light);
-        }
-
-        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
-        table { width: 100%; border-collapse: collapse; text-align: left; }
-        th { background: var(--surface2); padding: 14px; font-size: 10px; text-transform: uppercase; color: var(--gold-dim); white-space: nowrap; border-right: 1px solid var(--border); }
-        td { padding: 14px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
-        
-        tr:hover td { background: rgba(201,168,76,0.05); }
-
-        .btn {
-            padding: 10px 16px; border-radius: 8px; border: none;
-            cursor: pointer; font-family: inherit; font-weight: 600;
-            transition: 0.2s; display: inline-flex; align-items: center;
-            gap: 8px; font-size: 11px;
-        }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+        .field-input { background: #1c1c22; border: 1px solid var(--border); border-radius: 8px; padding: 12px; color: var(--text); width: 100%; }
+        .stat-card { background: var(--surface); border: 1px solid var(--border); padding: 20px; border-radius: 14px; border-bottom: 4px solid var(--gold); }
+        .stat-val { font-size: 32px; font-weight: 700; color: var(--gold-light); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 14px; border: 1px solid var(--border); text-align: left; }
+        .btn { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
         .btn-primary { background: var(--gold); color: #1a1005; }
-        .btn-success { background: var(--green); color: #1a1005; }
-        .btn-outline { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
-        .btn-blue { background: var(--blue); color: white; }
-
-        .tamil-tip {
-            margin-top: 32px; background: rgba(201,168,76,0.05);
-            padding: 20px; border-radius: 12px; border-left: 4px solid var(--gold);
-            font-family: 'Noto Sans Tamil', sans-serif; font-size: 14px;
-        }
-
-        #modal {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.8);
-            display: none; align-items: center; justify-content: center; z-index: 1000;
-        }
-        .modal-content {
-            background: var(--surface); border: 1px solid var(--gold);
-            padding: 30px; border-radius: 16px; width: 90%; max-width: 400px;
-        }
-
-        .highlight-red { color: var(--red); font-weight: 500; }
-        .highlight-green { color: var(--green); font-weight: 500; }
-        .highlight-blue { color: var(--blue); font-weight: bold; }
-
-        .btn-delete {
-            background: rgba(224,92,92,0.1); color: var(--red);
-            padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(224,92,92,0.2);
-            font-size: 11px; cursor: pointer;
-        }
-
-        #fileInput { display: none; }
-
-        @media (max-width: 900px) {
-            .header-inner { flex-direction: column; gap: 15px; text-align: center; }
-            .btn-container { flex-wrap: wrap; justify-content: center; }
-        }
+        #modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; }
+        .modal-content { background: var(--surface); padding: 30px; border-radius: 16px; width: 400px; }
     </style>
 </head>
 <body>
 
 <header class="header">
-    <div class="header-inner">
-        <div class="brand">
-            <div class="brand-icon">IB</div>
-            <div class="brand-text">
-                <div class="brand-title">Gold Loan Tracker</div>
-                <div class="brand-sub">Auto-Updating Excel Sheet</div>
-            </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; max-width:1200px; margin:0 auto;">
+        <div>
+            <h2 style="color:var(--gold-light)">Gold Loan Cloud</h2>
+            <p id="status" style="font-size:10px; color:orange;">Connecting to Cloud...</p>
         </div>
-        <div class="btn-container" style="display:flex; gap: 8px;">
-            <input type="file" id="fileInput" accept=".json" onchange="importData(event)">
-            <button class="btn btn-blue" onclick="triggerImport()" title="Backup file-ai thirumba load seiya">
-                Import Backup
-            </button>
-            <button class="btn btn-outline" onclick="exportData()" title="Data-vai file-aga save seiya">
-                Backup File
-            </button>
-            <button class="btn btn-success" onclick="downloadExcel()" title="Excel download seiya">
-                Excel Sheet
-            </button>
-            <button class="btn btn-primary" onclick="showAddModal()">+ Add Payment</button>
-        </div>
+        <button class="btn btn-primary" onclick="showAddModal()">+ Add Payment</button>
     </div>
 </header>
 
 <main class="main">
     <div class="card">
-        <div class="field-label" style="margin-bottom: 15px; color: var(--gold-light)">Loan Setup</div>
-        <div class="config-grid">
-            <div class="field-group">
-                <label class="field-label">Principal Amount (₹)</label>
-                <input type="number" id="loanAmount" class="field-input" value="100000" oninput="updateMaster()">
-            </div>
-            <div class="field-group">
-                <label class="field-label">Interest Rate (% p.a)</label>
-                <input type="number" id="interestRate" class="field-input" value="8.75" step="0.01" oninput="updateMaster()">
-            </div>
-            <div class="field-group">
-                <label class="field-label">Loan Start Date</label>
-                <input type="date" id="startDate" class="field-input" oninput="updateMaster()">
-            </div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
+            <div><label>Principal (₹)</label><input type="number" id="loanAmount" class="field-input" oninput="updateMaster()"></div>
+            <div><label>Interest (%)</label><input type="number" id="interestRate" class="field-input" oninput="updateMaster()"></div>
+            <div><label>Start Date</label><input type="date" id="startDate" class="field-input" oninput="updateMaster()"></div>
         </div>
     </div>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="field-label">Initial Loan</div>
-            <div class="stat-val" id="dispPrincipal">₹ 0</div>
-        </div>
-        <div class="stat-card" style="border-color: var(--green);">
-            <div class="field-label">Total Paid</div>
-            <div class="stat-val" id="dispPaid" style="color: var(--green)">₹ 0</div>
-        </div>
-        <div class="stat-card" style="border-color: var(--blue);">
-            <div class="field-label">Balance Principal</div>
-            <div class="stat-val" id="dispTotal" style="color: var(--blue)">₹ 0</div>
-        </div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:16px; margin-bottom:32px;">
+        <div class="stat-card"><div>Current Balance</div><div class="stat-val" id="dispTotal">₹ 0</div></div>
+        <div class="stat-card" style="border-color:var(--green)"><div>Total Paid</div><div class="stat-val" id="dispPaid" style="color:var(--green)">₹ 0</div></div>
     </div>
 
-    <div class="card" style="padding: 0;">
-        <div style="padding: 15px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-            <div class="field-label" style="color: var(--gold-light)">Transaction Ledger (Excel View)</div>
-            <span id="rowCount" style="font-size: 10px; color: var(--text-dim)">0 Rows</span>
-        </div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Opening Bal</th>
-                        <th>Interest (+)</th>
-                        <th>Payment (-)</th>
-                        <th>Principal Red.</th>
-                        <th>Closing Bal</th>
-                        <th style="border-right: none;">Action</th>
-                    </tr>
-                </thead>
-                <tbody id="loanTable"></tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="tamil-tip">
-        <strong>📥 Backup Import seivathu eppadi?</strong><br>
-        1. <strong>"Import Backup"</strong> button-ai click pannungal.<br>
-        2. Neengal munbe download seithu vaithiruntha <strong>.json</strong> file-ai select pannungal.<br>
-        3. Odane ungal entries ellam thirumba sheet-il vanthuvidum.
+    <div class="card">
+        <table style="width:100%">
+            <thead>
+                <tr><th>Date</th><th>Opening</th><th>Interest</th><th>Paid</th><th>Closing</th><th>Action</th></tr>
+            </thead>
+            <tbody id="loanTable"></tbody>
+        </table>
     </div>
 </main>
 
-<div id="modal" onclick="closeModal(event)">
-    <div class="modal-content" onclick="event.stopPropagation()">
-        <h2 style="margin-bottom: 20px; font-family: 'Cormorant Garamond'; color: var(--gold-light)">Add Entry</h2>
-        <div class="field-group" style="margin-bottom: 15px;">
-            <label class="field-label">Select Month</label>
-            <input type="month" id="newMonth" class="field-input">
-        </div>
-        <div class="field-group" style="margin-bottom: 20px;">
-            <label class="field-label">Amount Paid (₹)</label>
-            <input type="number" id="newPay" class="field-input">
-        </div>
-        <div style="display:flex; gap: 10px;">
-            <button class="btn btn-outline" style="flex:1" onclick="closeModal()">Cancel</button>
-            <button class="btn btn-primary" style="flex:1" onclick="addEntry()">Update Sheet</button>
-        </div>
+<div id="modal">
+    <div class="modal-content">
+        <h3>Add Payment</h3><br>
+        <input type="month" id="newMonth" class="field-input"><br><br>
+        <input type="number" id="newPay" class="field-input" placeholder="Amount Paid"><br><br>
+        <button class="btn btn-primary" onclick="addEntry()">Update Online</button>
+        <button class="btn" onclick="closeModal()" style="background:gray">Cancel</button>
     </div>
 </div>
 
 <script>
-    let loanData = { amount: 100000, rate: 8.75, start: '', entries: [] };
-    let lastCalculatedRows = [];
-
-    window.onload = () => {
-        const saved = localStorage.getItem('goldLoanTracker_v6');
-        if (saved) {
-            try {
-                loanData = JSON.parse(saved);
-                syncInputs();
-            } catch(e) { console.error("Load error", e); }
-        }
-        render();
+    // === UNGA FIREBASE CONFIG-AH INGA REPLACE PANNUNGA ===
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        databaseURL: "YOUR_DATABASE_URL",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "YOUR_ID",
+        appId: "YOUR_APP_ID"
     };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let loanData = { amount: 100000, rate: 8.75, start: '', entries: [] };
+
+    // Real-time listener for data
+    db.ref('goldLoanData').on('value', (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+            loanData = val;
+            if(!loanData.entries) loanData.entries = [];
+            syncInputs();
+            render();
+            document.getElementById('status').innerText = "Cloud Synced ✅";
+            document.getElementById('status').style.color = "lightgreen";
+        }
+    });
 
     function syncInputs() {
         document.getElementById('loanAmount').value = loanData.amount;
         document.getElementById('interestRate').value = loanData.rate;
-        document.getElementById('startDate').value = loanData.start || '';
-    }
-
-    function save() {
-        localStorage.setItem('goldLoanTracker_v6', JSON.stringify(loanData));
+        document.getElementById('startDate').value = loanData.start;
     }
 
     function updateMaster() {
         loanData.amount = parseFloat(document.getElementById('loanAmount').value) || 0;
         loanData.rate = parseFloat(document.getElementById('interestRate').value) || 0;
         loanData.start = document.getElementById('startDate').value;
-        save(); render();
+        db.ref('goldLoanData').set(loanData);
     }
-
-    function showAddModal() { document.getElementById('modal').style.display = 'flex'; }
-    function closeModal() { document.getElementById('modal').style.display = 'none'; }
 
     function addEntry() {
         const month = document.getElementById('newMonth').value;
         const paid = parseFloat(document.getElementById('newPay').value) || 0;
-        if (!month) return alert('Month thervu seiyungal!');
+        if (!month) return alert('Month select pannunga');
+        
         loanData.entries.push({ id: Date.now(), month, paid });
         loanData.entries.sort((a,b) => new Date(a.month) - new Date(b.month));
-        save(); render(); closeModal();
-        document.getElementById('newMonth').value = '';
-        document.getElementById('newPay').value = '';
+        
+        db.ref('goldLoanData').set(loanData).then(() => {
+            closeModal();
+            document.getElementById('newPay').value = '';
+        });
     }
 
     function removeEntry(id) {
-        if (!confirm('Intha entry-ai sheet-il irunthu neeka venduma?')) return;
-        loanData.entries = loanData.entries.filter(e => e.id !== id);
-        save(); render();
-    }
-
-    function triggerImport() {
-        document.getElementById('fileInput').click();
-    }
-
-    function importData(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            try {
-                const imported = JSON.parse(e.target.result);
-                if (imported.amount && Array.isArray(imported.entries)) {
-                    loanData = imported;
-                    save();
-                    syncInputs();
-                    render();
-                    alert("Data Vetrikarmaga Import seiyappattathu!");
-                } else {
-                    alert("Thavarana file format!");
-                }
-            } catch (err) {
-                alert("File-ai read seiya mudiyavillai!");
-            }
-        };
-        reader.readAsText(file);
+        if(confirm('Delete panna va?')) {
+            loanData.entries = loanData.entries.filter(e => e.id !== id);
+            db.ref('goldLoanData').set(loanData);
+        }
     }
 
     function render() {
         const tbody = document.getElementById('loanTable');
         tbody.innerHTML = '';
-        lastCalculatedRows = [];
         let currentPrincipal = loanData.amount;
         let totalPaidSum = 0;
         const monthlyRate = (loanData.rate / 100) / 12;
 
         loanData.entries.forEach(entry => {
-            const openingBal = currentPrincipal;
-            const interest = openingBal * monthlyRate;
-            let reduction = entry.paid - interest;
+            const opening = currentPrincipal;
+            const interest = opening * monthlyRate;
+            const reduction = entry.paid - interest;
             currentPrincipal -= reduction;
             totalPaidSum += entry.paid;
 
-            const rowData = { month: formatDate(entry.month), opening: openingBal, interest, paid: entry.paid, reduction, closing: currentPrincipal };
-            lastCalculatedRows.push(rowData);
-
-            const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${rowData.month}</td>
-                <td>₹ ${rowData.opening.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-                <td class="highlight-red">₹ ${rowData.interest.toFixed(2)}</td>
-                <td class="highlight-green">₹ ${rowData.paid.toLocaleString()}</td>
-                <td>₹ ${rowData.reduction.toFixed(2)}</td>
-                <td class="highlight-blue">₹ ${rowData.closing.toLocaleString(undefined, {maximumFractionDigits: 0})}</td>
-                <td style="border-right: none;"><button class="btn-delete" onclick="removeEntry(${entry.id})">Remove</button></td>
-            `;
-            tbody.appendChild(row);
+            tbody.innerHTML += `<tr>
+                <td>${entry.month}</td>
+                <td>₹ ${opening.toFixed(0)}</td>
+                <td style="color:var(--red)">₹ ${interest.toFixed(0)}</td>
+                <td style="color:var(--green)">₹ ${entry.paid}</td>
+                <td style="color:var(--blue)">₹ ${currentPrincipal.toFixed(0)}</td>
+                <td><button onclick="removeEntry(${entry.id})" style="color:red; background:none; border:none; cursor:pointer">X</button></td>
+            </tr>`;
         });
 
-        document.getElementById('rowCount').innerText = `${loanData.entries.length} Rows`;
-        document.getElementById('dispPrincipal').innerText = `₹ ${loanData.amount.toLocaleString()}`;
         document.getElementById('dispPaid').innerText = `₹ ${totalPaidSum.toLocaleString()}`;
-        document.getElementById('dispTotal').innerText = `₹ ${Math.max(0, currentPrincipal).toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+        document.getElementById('dispTotal').innerText = `₹ ${Math.max(0, currentPrincipal).toLocaleString()}`;
     }
 
-    function formatDate(val) {
-        const d = new Date(val);
-        return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-    }
-
-    function downloadExcel() {
-        if (lastCalculatedRows.length === 0) return alert("Sheet empty-aaga ullathu!");
-        const headers = ["Date", "Opening Balance", "Interest (+)", "Payment (-)", "Principal Reduction", "Closing Balance"];
-        let csv = headers.join(",") + "\n";
-        lastCalculatedRows.forEach(r => csv += `${r.month},${r.opening.toFixed(0)},${r.interest.toFixed(2)},${r.paid},${r.reduction.toFixed(2)},${r.closing.toFixed(0)}\n`);
-        const blob = new Blob([csv], { type: 'text/csv' });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `Gold_Loan_Excel_${new Date().toLocaleDateString()}.csv`;
-        a.click();
-    }
-
-    function exportData() {
-        const blob = new Blob([JSON.stringify(loanData)], { type: 'application/json' });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `GoldLoan_Backup_${new Date().toISOString().split('T')[0]}.json`;
-        a.click();
-    }
+    function showAddModal() { document.getElementById('modal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
 </script>
 </body>
-
 </html>
